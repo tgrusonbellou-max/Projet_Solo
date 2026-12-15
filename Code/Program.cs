@@ -213,6 +213,7 @@ if (resultat != null)
          Console.WriteLine("");
          Console.WriteLine("====================");
          Console.WriteLine("1- Demarrer une nouvelle partie");
+         Console.WriteLine("0- Quitter le jeu");
          Console.WriteLine("====================");
       }
       else
@@ -259,6 +260,8 @@ else
 
 string menuResult = "";
 string nomPartie = "";
+string choix = "";
+int Vie_restante = 5;
 
 if (aPartie)
 {
@@ -283,11 +286,19 @@ if (aPartie)
          SqliteCommand getPartieId = connection.CreateCommand();
          getPartieId.CommandText = "SELECT last_insert_rowid();";
          int idPartie = Convert.ToInt32(getPartieId.ExecuteScalar());
+
+         while (choix != "0" && Vie_restante > 0)
+         {
+            AfficherIntro();
+         }
       }
       
       if (menuResult == "2")
       {
-         
+         while (choix != "0" && Vie_restante > 0)
+         {
+            AfficherIntro();
+         }
       }
       
       if (menuResult == "3")
@@ -309,7 +320,21 @@ else
 
       if (menuResult == "1")
       {
+         Console.WriteLine("");
+         Console.WriteLine("Comment voulez vous appeler votre sauvegarde ?");
+         nomPartie = Console.ReadLine();
          
+         SqliteCommand creerPartie = connection.CreateCommand();
+         creerPartie.CommandText = @"
+        INSERT INTO Partie (Id_joueur , Nom , Question_index , Vie_restante , Termine , Temps_ecoule , Id_salle) 
+        VALUES (@idJoueur , @nomPartie , 1 , 5 , 0 , 0 , 1)";
+         creerPartie.Parameters.AddWithValue("@idJoueur", idJoueur);
+         creerPartie.Parameters.AddWithValue("@nomPartie", nomPartie);
+         creerPartie.ExecuteNonQuery();
+         
+         SqliteCommand getPartieId = connection.CreateCommand();
+         getPartieId.CommandText = "SELECT last_insert_rowid();";
+         int idPartie = Convert.ToInt32(getPartieId.ExecuteScalar());
       }
       
       if (menuResult == "0")
@@ -318,8 +343,37 @@ else
       }
    }
 }
-
-
+void AfficherIntro()
+{
+   Console.ForegroundColor = ConsoleColor.Green;
+   Console.Clear();
+   Console.WriteLine("┌──────────────────────────────────────────────────────────────────────────────────┐");
+   Console.WriteLine("│==================================================                                │");
+   Console.WriteLine("│       ESCAPE THE VALORANT DATA CENTER — BRIEFING                                 │");
+   Console.WriteLine("│==================================================                                │");
+   Console.ForegroundColor = ConsoleColor.Red;
+   Console.WriteLine("│                                                                                  │");
+   Console.WriteLine("│Alerte sécurité : les portes du Data Center viennent de se                        │");
+   Console.WriteLine("│verrouiller derrière vous. Les systèmes de défense d'Omega                        │");
+   Console.WriteLine("│sont activés et le compte à rebours est lancé.                                    │");
+   Console.WriteLine("│                                                                                  │");
+   Console.ForegroundColor = ConsoleColor.DarkYellow;
+   Console.WriteLine("│Pour pirater les terminaux de chaque salle et vous échapper,                      │");
+   Console.WriteLine("│vous devez prouver vos connaissances sur l'univers Valorant et de l'informatique. │");
+   Console.WriteLine("│                                                                                  │");
+   Console.WriteLine("│--- RÈGLES DE SURVIE ---                                                          │");
+   Console.WriteLine("│• Une série de questions vous sera posée salle après salle.                        │");
+   Console.WriteLine("│• Chaque mauvaise réponse déclenche une alarme : -1 point de vie.                  │");
+   Console.WriteLine("│• Vous disposez de 5 vies. À 0, vous êtes éliminé.                                 │");
+   Console.WriteLine("│• Tapez 0 à tout moment pour sauvegarder et quitter.                               │");
+   Console.ForegroundColor = ConsoleColor.Green;
+   Console.WriteLine("│==================================================                                │");
+   Console.ForegroundColor = ConsoleColor.White;
+   Console.WriteLine("│                                                                                  │");
+   Console.WriteLine("│Appuyez sur Entrée pour pirater le premier terminal...                            │");
+   Console.WriteLine("└──────────────────────────────────────────────────────────────────────────────────┘");
+   Console.ReadLine();
+}
 
 
 
