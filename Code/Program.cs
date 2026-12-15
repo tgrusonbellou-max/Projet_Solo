@@ -2,6 +2,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using Microsoft.Data.Sqlite;
+using System.Diagnostics;
 
 //Création ou Connexion a ma BDD SQL
 string connectionString = "Data Source = escapegame.db";
@@ -43,6 +44,7 @@ CREATE TABLE IF NOT EXISTS Questions(
 
 CREATE TABLE IF NOT EXISTS Partie(
    Id_partie INTEGER,
+   Nom TEXT NOT NULL,
    Question_index INTEGER NOT NULL,
    Vie_restante INTEGER NOT NULL,
    Temps_ecoule INTEGER NOT NULL,
@@ -225,6 +227,7 @@ if (resultat != null)
          Console.WriteLine("1- Demarrer une nouvelle partie");
          Console.WriteLine("2- Reprendre la partie en cour");
          Console.WriteLine("3- Historique des parties");
+         Console.WriteLine("0- Quitter le jeu");
          Console.WriteLine("====================");
       }
    
@@ -250,20 +253,36 @@ else
    Console.WriteLine("");
    Console.WriteLine("====================");
    Console.WriteLine("1- Demarrer une nouvelle partie");
+   Console.WriteLine("0- Quitter le jeu");
    Console.WriteLine("====================");
 }
 
 string menuResult = "";
+string nomPartie = "";
 
 if (aPartie)
 {
-   while (menuResult != "1" && menuResult != "2" && menuResult != "3")
+   while (menuResult != "1" && menuResult != "2" && menuResult != "3" && menuResult != "0")
    {
       menuResult = Console.ReadLine() ??"";
       
       if (menuResult == "1")
       {
+         Console.WriteLine("");
+         Console.WriteLine("Comment voulez vous appeler votre sauvegarde ?");
+         nomPartie = Console.ReadLine();
          
+         SqliteCommand creerPartie = connection.CreateCommand();
+         creerPartie.CommandText = @"
+        INSERT INTO Partie (Id_joueur , Nom , Question_index , Vie_restante , Termine , Temps_ecoule , Id_salle) 
+        VALUES (@idJoueur , @nomPartie , 1 , 5 , 0 , 0 , 1)";
+         creerPartie.Parameters.AddWithValue("@idJoueur", idJoueur);
+         creerPartie.Parameters.AddWithValue("@nomPartie", nomPartie);
+         creerPartie.ExecuteNonQuery();
+         
+         SqliteCommand getPartieId = connection.CreateCommand();
+         getPartieId.CommandText = "SELECT last_insert_rowid();";
+         int idPartie = Convert.ToInt32(getPartieId.ExecuteScalar());
       }
       
       if (menuResult == "2")
@@ -275,11 +294,16 @@ if (aPartie)
       {
          
       }
+      
+      if (menuResult == "0")
+      {
+         return;
+      }
    }
 }
 else
 {
-   while (menuResult != "1")
+   while (menuResult != "1" && menuResult != "0")
    {
       menuResult = Console.ReadLine() ??"";
 
@@ -287,11 +311,13 @@ else
       {
          
       }
+      
+      if (menuResult == "0")
+      {
+         return;
+      }
    }
 }
-
-
-
 
 
 
