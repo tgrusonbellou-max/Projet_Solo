@@ -213,6 +213,7 @@ if (resultat != null)
          Console.WriteLine("");
          Console.WriteLine("====================");
          Console.WriteLine("1- Demarrer une nouvelle partie");
+         Console.WriteLine("0- Quitter le jeu");
          Console.WriteLine("====================");
       }
       else
@@ -259,6 +260,9 @@ else
 
 string menuResult = "";
 string nomPartie = "";
+string choix = "";
+int Vie_restante = 5;
+int idPartie = 0;
 
 if (aPartie)
 {
@@ -282,13 +286,82 @@ if (aPartie)
          
          SqliteCommand getPartieId = connection.CreateCommand();
          getPartieId.CommandText = "SELECT last_insert_rowid();";
-         int idPartie = Convert.ToInt32(getPartieId.ExecuteScalar());
+         idPartie = Convert.ToInt32(getPartieId.ExecuteScalar());
+
+         while (choix != "0" && Vie_restante > 0)
+         {
+            AfficherIntro();
+         }
       }
       
       if (menuResult == "2")
       {
-         
+         while (choix != "0" && Vie_restante > 0)
+         {
+            AfficherIntro();
+            Console.WriteLine("Bienvenue dans la premiere salle : Le Terminal d'Accès");
+            Console.WriteLine("");
+            int salleActuelle = 1;
+            int questionDepart = 0;
+            (idPartie,salleActuelle, questionDepart, Vie_restante) = ChargerSauvegarde(connection, idJoueur);
+
+            var (enonces, choixA, choixB, choixC, reponses, indices) = ChargerQuestionsSalle(connection, salleActuelle);
+
+            for (int i = questionDepart; i < enonces.Count && Vie_restante > 0; i++)
+            {
+               Console.WriteLine("");
+               Console.WriteLine($"--- Salle {salleActuelle} | Question {i + 1}/{enonces.Count} | Vies : {Vie_restante} ---");
+               Console.WriteLine(enonces[i]);
+               Console.WriteLine($"A - {choixA[i]}");
+               Console.WriteLine($"B - {choixB[i]}");
+               Console.WriteLine($"C - {choixC[i]}");
+
+               if (indices[i] != "")
+               {
+                  Console.WriteLine("1 - Voir l'indice");
+               }
+               Console.WriteLine("0 - Quitter et sauvegarder");
+
+               string repJoueur = "";
+               while (repJoueur != "A" && repJoueur != "B" && repJoueur != "C" && repJoueur != "0")
+               {
+                  Console.Write("Ta réponse : ");
+                  repJoueur = (Console.ReadLine() ?? "").Trim().ToUpper();
+
+                  if (repJoueur == "1")
+                  {
+                     if (indices[i] != "")
+                     {
+                        Console.WriteLine($"Indice : {indices[i]}");
+                     }
+                     else
+                     {
+                        Console.WriteLine("Aucun indice disponible pour cette question.");
+                     }
+                  }
+               }
+
+               if (repJoueur == "0")
+               {
+                  SauvegarderPartie(connection, idPartie, salleActuelle, i, Vie_restante);
+                  Console.WriteLine("Partie sauvegardée !");
+                  choix = "0";
+                  break;
+               }
+
+               if (repJoueur == reponses[i].Trim().ToUpper())
+               {
+                  Console.WriteLine("Bonne réponse !");
+               }
+               else
+               {
+                  Vie_restante--;
+                  Console.WriteLine($"Mauvaise réponse ! C'était : {reponses[i]}");
+               }
+            }
+         }
       }
+   }
       
       if (menuResult == "3")
       {
@@ -299,7 +372,6 @@ if (aPartie)
       {
          return;
       }
-   }
 }
 else
 {
@@ -309,7 +381,21 @@ else
 
       if (menuResult == "1")
       {
+         Console.WriteLine("");
+         Console.WriteLine("Comment voulez vous appeler votre sauvegarde ?");
+         nomPartie = Console.ReadLine();
          
+         SqliteCommand creerPartie = connection.CreateCommand();
+         creerPartie.CommandText = @"
+        INSERT INTO Partie (Id_joueur , Nom , Question_index , Vie_restante , Termine , Temps_ecoule , Id_salle) 
+        VALUES (@idJoueur , @nomPartie , 1 , 5 , 0 , 0 , 1)";
+         creerPartie.Parameters.AddWithValue("@idJoueur", idJoueur);
+         creerPartie.Parameters.AddWithValue("@nomPartie", nomPartie);
+         creerPartie.ExecuteNonQuery();
+         
+         SqliteCommand getPartieId = connection.CreateCommand();
+         getPartieId.CommandText = "SELECT last_insert_rowid();";
+         idPartie = Convert.ToInt32(getPartieId.ExecuteScalar());
       }
       
       if (menuResult == "0")
@@ -318,11 +404,115 @@ else
       }
    }
 }
+void AfficherIntro()
+{
+   Console.ForegroundColor = ConsoleColor.Green;
+   Console.Clear();
+   Console.WriteLine("┌──────────────────────────────────────────────────────────────────────────────────┐");
+   Console.WriteLine("│==================================================                                │");
+   Console.WriteLine("│       ESCAPE THE VALORANT DATA CENTER — BRIEFING                                 │");
+   Console.WriteLine("│==================================================                                │");
+   Console.ForegroundColor = ConsoleColor.Red;
+   Console.WriteLine("│                                                                                  │");
+   Console.WriteLine("│Alerte sécurité : les portes du Data Center viennent de se                        │");
+   Console.WriteLine("│verrouiller derrière vous. Les systèmes de défense d'Omega                        │");
+   Console.WriteLine("│sont activés et le compte à rebours est lancé.                                    │");
+   Console.WriteLine("│                                                                                  │");
+   Console.ForegroundColor = ConsoleColor.DarkYellow;
+   Console.WriteLine("│Pour pirater les terminaux de chaque salle et vous échapper,                      │");
+   Console.WriteLine("│vous devez prouver vos connaissances sur l'univers Valorant et de l'informatique. │");
+   Console.WriteLine("│                                                                                  │");
+   Console.WriteLine("│--- RÈGLES DE SURVIE ---                                                          │");
+   Console.WriteLine("│• Une série de questions vous sera posée salle après salle.                        │");
+   Console.WriteLine("│• Chaque mauvaise réponse déclenche une alarme : -1 point de vie.                  │");
+   Console.WriteLine("│• Vous disposez de 5 vies. À 0, vous êtes éliminé.                                 │");
+   Console.WriteLine("│• Tapez 0 à tout moment pour sauvegarder et quitter.                               │");
+   Console.ForegroundColor = ConsoleColor.Green;
+   Console.WriteLine("│==================================================                                │");
+   Console.ForegroundColor = ConsoleColor.White;
+   Console.WriteLine("│                                                                                  │");
+   Console.WriteLine("│Appuyez sur Entrée pour pirater le premier terminal...                            │");
+   Console.WriteLine("└──────────────────────────────────────────────────────────────────────────────────┘");
+   Console.ReadLine();
+}
 
+void EcrireEnCouleur(string texte, ConsoleColor couleur)
+{
+   Console.ForegroundColor = couleur;
+   Console.WriteLine(texte);
+   Console.ResetColor();
+}
 
+(List<string> enonces, List<string> choixA, List<string> choixB, List<string> choixC, List<string> reponses, List<string> indices)
+   ChargerQuestionsSalle(SqliteConnection connexion, int idSalle)
+{ 
+   List<string> enonces = new List<string>();
+   List<string> choixA = new List<string>();
+   List<string> choixB = new List<string>();
+   List<string> choixC = new List<string>();
+   List<string> reponses = new List<string>();
+   List<string> indices = new List<string>();
 
+   var afichequestion = connexion.CreateCommand();
+   afichequestion.CommandText = @"
+        SELECT enonce, Choix_A, Choix_B, Choix_C, Reponse, Indice
+        FROM Questions
+        WHERE Id_salle = @idSalle
+        ORDER BY RANDOM()
+        LIMIT 6;";
+   afichequestion.Parameters.AddWithValue("@idSalle", idSalle);
 
+   using (SqliteDataReader reader = afichequestion.ExecuteReader()) 
+   {
+      while (reader.Read())
+      {
+         enonces.Add(reader.GetString(0));
+         choixA.Add(reader.GetString(1));
+         choixB.Add(reader.GetString(2));
+         choixC.Add(reader.GetString(3));
+         reponses.Add(reader.GetString(4));
+         indices.Add(reader.IsDBNull(5) ? "" : reader.GetString(5));
+      }
+   }
 
+   return (enonces, choixA, choixB, choixC, reponses, indices);
+}
 
+void SauvegarderPartie(SqliteConnection connexion, int idPartie, int idSalle, int questionActuelle, int vies)
+{
+   var sauvegarde = connexion.CreateCommand();
+   sauvegarde.CommandText = @"
+        UPDATE Partie
+        SET Id_salle = @idSalle,
+            Question_index = @questionActuelle,
+            Vie_restante = @vies
+        WHERE Id_partie = @idPartie;";
+   sauvegarde.Parameters.AddWithValue("@idSalle", idSalle);
+   sauvegarde.Parameters.AddWithValue("@questionActuelle", questionActuelle);
+   sauvegarde.Parameters.AddWithValue("@vies", vies);
+   sauvegarde.Parameters.AddWithValue("@idPartie", idPartie);
+   sauvegarde.ExecuteNonQuery();
+}
 
+(int idPartie, int idSalle, int questionIndex, int vies) ChargerSauvegarde(SqliteConnection connexion, int idJoueur)
+{
+   SqliteCommand cmd = connexion.CreateCommand();
+   cmd.CommandText = @"
+        SELECT Id_partie, Id_salle, Question_index, Vie_restante
+        FROM Partie
+        WHERE Id_joueur = @idJoueur
+        ORDER BY Id_partie DESC
+        LIMIT 1;";
+   cmd.Parameters.AddWithValue("@idJoueur", idJoueur);
+
+   using (SqliteDataReader reader = cmd.ExecuteReader())
+   {
+      if (reader.Read())
+      {
+         return (reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3));
+      }
+   }
+
+   return (0, 1, 0, 5); // Valeurs par défaut si ce joueur n'a aucune partie
+}
 
